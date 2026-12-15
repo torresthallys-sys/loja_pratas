@@ -601,15 +601,6 @@ const products: Product[] = [
     images: ['/imagens/produtos/75/foto.jpeg'],
   },
   {
-    id: 76,
-    name: 'Brinco baby tarraxa pingo de luz',
-    category: 'Infantil',
-    price: 39.99,
-    description: '',
-    image: '/imagens/produtos/76/foto.jpeg',
-    images: ['/imagens/produtos/76/foto.jpeg'],
-  },
-  {
     id: 77,
     name: 'Brinco baby tarraxa quadrada',
     category: 'Infantil',
