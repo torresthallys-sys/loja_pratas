@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ArrowRight, ChevronLeft, ChevronRight, Gem, Image as ImageIcon, Menu, Minus, Plus, ShoppingBag, Sparkles, Star, Trash2, X } from 'lucide-react'
 
 // ─── Tipos ──────────────────────────────────────────────────────────────────
@@ -2172,6 +2172,107 @@ function ProductGallery({
 
 // ─── Página principal ────────────────────────────────────────────────────────
 
+// ─── Capa (Hero) com imagem, profundidade 3D e parallax ─────────────────────
+
+function HeroCover() {
+  const heroRef = useRef<HTMLElement>(null)
+
+  useEffect(() => {
+    const el = heroRef.current
+    if (!el) return
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+
+    const finePointer = window.matchMedia('(hover: hover) and (pointer: fine)').matches
+    const target = { x: 0, y: 0 }
+    const current = { x: 0, y: 0, s: 0 }
+    let pointerActive = false
+    let frame = 0
+    const start = performance.now()
+
+    const onPointerMove = (e: PointerEvent) => {
+      const rect = el.getBoundingClientRect()
+      target.x = ((e.clientX - rect.left) / rect.width) * 2 - 1
+      target.y = ((e.clientY - rect.top) / rect.height) * 2 - 1
+      pointerActive = true
+    }
+    const onPointerLeave = () => { pointerActive = false }
+
+    const tick = (now: number) => {
+      // Sem mouse (toque) ou com o cursor fora: deriva ambiente lenta e sutil
+      if (!pointerActive) {
+        const t = (now - start) / 1000
+        target.x = Math.sin(t * 0.35) * 0.35
+        target.y = Math.cos(t * 0.27) * 0.25
+      }
+      const rect = el.getBoundingClientRect()
+      const scroll = Math.min(Math.max(-rect.top / Math.max(rect.height, 1), 0), 1)
+
+      current.x += (target.x - current.x) * 0.06
+      current.y += (target.y - current.y) * 0.06
+      current.s += (scroll - current.s) * 0.18
+
+      el.style.setProperty('--mx', current.x.toFixed(4))
+      el.style.setProperty('--my', current.y.toFixed(4))
+      el.style.setProperty('--sy', current.s.toFixed(4))
+      el.style.setProperty('--px', ((current.x + 1) * 50).toFixed(2) + '%')
+      el.style.setProperty('--py', ((current.y + 1) * 50).toFixed(2) + '%')
+      frame = requestAnimationFrame(tick)
+    }
+
+    if (finePointer) {
+      el.addEventListener('pointermove', onPointerMove)
+      el.addEventListener('pointerleave', onPointerLeave)
+    }
+    frame = requestAnimationFrame(tick)
+
+    return () => {
+      cancelAnimationFrame(frame)
+      el.removeEventListener('pointermove', onPointerMove)
+      el.removeEventListener('pointerleave', onPointerLeave)
+    }
+  }, [])
+
+  return (
+    <section id="inicio" className="video-hero" ref={heroRef}>
+      <div className="hero-visual" aria-hidden="true">
+        <div className="hero-visual-inner">
+          <img
+            src="/imagens/capa/capa-anna-pratas.webp"
+            srcSet="/imagens/capa/capa-anna-pratas-820.webp 820w, /imagens/capa/capa-anna-pratas.webp 1329w"
+            sizes="(max-width: 700px) 100vw, 1329px"
+            width={1329}
+            height={977}
+            alt=""
+            fetchPriority="high"
+            decoding="async"
+          />
+          <div className="hero-sheen" />
+        </div>
+      </div>
+
+      <div className="video-hero-overlay" />
+
+      <div className="sr-only">
+        <p>joias em prata 925</p>
+        <h1>
+          Annas Pratas
+          <span> — Prata que combina com você —</span>
+        </h1>
+      </div>
+
+      <div className="video-hero-content">
+        <div className="video-hero-cta">
+          <a href="#catalogo">
+            Explorar coleção <ArrowRight size={15} />
+          </a>
+        </div>
+      </div>
+
+      <div className="video-hero-scroll" aria-hidden="true">scroll</div>
+    </section>
+  )
+}
+
 export default function Page() {
   const [category, setCategory] = useState('Todos')
   const [cart, setCart] = useState<Record<number, number>>({})
@@ -2244,40 +2345,8 @@ export default function Page() {
         </div>
       </header>
 
-      {/* ─── Capa com Vídeo ─── */}
-      <section id="inicio" className="video-hero">
-        <video
-          autoPlay
-          muted
-          loop
-          playsInline
-          preload="auto"
-          aria-hidden="true"
-        >
-          <source src="/videos/hero.mp4" type="video/mp4" />
-        </video>
-
-        <div className="video-hero-overlay" />
-
-        <div className="video-hero-content">
-          <p className="video-hero-eyebrow">
-            <Sparkles size={13} /> joias em prata 925
-          </p>
-
-          <h1 className="video-hero-title">
-            Annas Pratas
-            <span>— Prata que combina com você —</span>
-          </h1>
-
-          <div className="video-hero-cta">
-            <a href="#catalogo">
-              Explorar coleção <ArrowRight size={15} />
-            </a>
-          </div>
-        </div>
-
-        <div className="video-hero-scroll" aria-hidden="true">scroll</div>
-      </section>
+      {/* ─── Capa ─── */}
+      <HeroCover />
 
       {/* ─── Marquee ─── */}
       <section className="marquee">
